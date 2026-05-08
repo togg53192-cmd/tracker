@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPVision — Know Your Connection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f5f5f7;--bg-alt:#fff;--card:#fff;--card-hover:#fbfbfd;
+  --text:#1d1d1f;--text-s:#86868b;--text-t:#aeaeb2;
+  --accent:#0071e3;--accent-l:rgba(0,113,227,.08);--accent-h:#0077ed;
+  --green:#34c759;--green-l:rgba(52,199,89,.1);
+  --orange:#ff9500;--orange-l:rgba(255,149,0,.1);
+  --red:#ff3b30;--red-l:rgba(255,59,48,.1);
+  --border:rgba(0,0,0,.06);
+  --sh-s:0 1px 3px rgba(0,0,0,.04);--sh:0 4px 24px rgba(0,0,0,.06);--sh-l:0 12px 48px rgba(0,0,0,.1);
+  --r:16px;--r-s:10px;--r-xs:8px;
+  --font:'Outfit',-apple-system,BlinkMacSystemFont,sans-serif;
+  --mono:'DM Mono','SF Mono',monospace;
+  --tr:.3s cubic-bezier(.25,.1,.25,1)
+}
+[data-theme="dark"]{
+  --bg:#000;--bg-alt:#0a0a0a;--card:#1c1c1e;--card-hover:#2c2c2e;
+  --text:#f5f5f7;--text-s:#98989d;--text-t:#636366;
+  --accent:#0a84ff;--accent-l:rgba(10,132,255,.12);
+  --border:rgba(255,255,255,.08);
+  --sh-s:0 1px 3px rgba(0,0,0,.2);--sh:0 4px 24px rgba(0,0,0,.3);--sh-l:0 12px 48px rgba(0,0,0,.4);
+  --green-l:rgba(52,199,89,.15);--orange-l:rgba(255,149,0,.15);--red-l:rgba(255,59,48,.15)
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.5;-webkit-font-smoothing:antialiased;transition:background var(--tr),color var(--tr)}
+.container{max-width:1080px;margin:0 auto;padding:0 24px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:100;background:rgba(245,245,247,.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--border);transition:background var(--tr)}
+[data-theme="dark"] nav{background:rgba(0,0,0,.72)}
+nav .container{display:flex;align-items:center;justify-content:space-between;height:52px}
+.logo{font-weight:700;font-size:18px;letter-spacing:-.3px;display:flex;align-items:center;gap:8px;cursor:pointer}
+.logo-icon{width:28px;height:28px;border-radius:7px;background:var(--accent);display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:16px;height:16px}
+.nav-right{display:flex;align-items:center;gap:8px}
+.theme-btn{width:36px;height:36px;border-radius:50%;border:none;background:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-s);transition:all var(--tr)}
+.theme-btn:hover{background:var(--accent-l);color:var(--accent)}
+.nav-pill{padding:7px 16px;border-radius:20px;border:none;background:var(--accent);color:#fff;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:all var(--tr)}
+.nav-pill:hover{background:var(--accent-h);transform:scale(1.03)}
+
+/* HERO */
+.hero{text-align:center;padding:72px 0 48px}
+.hero-label{font-size:13px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px;opacity:0;animation:fu .6s .1s forwards}
+.hero-ip{font-family:var(--mono);font-size:clamp(36px,7vw,64px);font-weight:500;letter-spacing:-1px;margin-bottom:8px;opacity:0;animation:fu .6s .2s forwards}
+.hero-loc{font-size:18px;color:var(--text-s);font-weight:400;opacity:0;animation:fu .6s .3s forwards;margin-bottom:24px}
+.hero-acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;opacity:0;animation:fu .6s .4s forwards}
+.btn-outline{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:24px;border:1px solid var(--border);background:var(--card);color:var(--text);font-family:var(--font);font-size:14px;font-weight:500;cursor:pointer;transition:all var(--tr);box-shadow:var(--sh-s)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);box-shadow:var(--sh);transform:translateY(-1px)}
+.btn-outline.ok{border-color:var(--green);color:var(--green)}
+.btn-outline svg{width:16px;height:16px}
+
+/* BADGES */
+.badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:48px;opacity:0;animation:fu .6s .45s forwards}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:500}
+.bdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.bg{background:var(--green-l);color:var(--green)}.bg .bdot{background:var(--green)}
+.bo{background:var(--orange-l);color:var(--orange)}.bo .bdot{background:var(--orange)}
+.br{background:var(--red-l);color:var(--red)}.br .bdot{background:var(--red)}
+.bb{background:var(--accent-l);color:var(--accent)}.bb .bdot{background:var(--accent)}
+
+/* INFO GRID */
+.stitle{font-size:13px;font-weight:600;color:var(--text-s);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:16px}
+.igrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:40px}
+.icard{background:var(--card);border:1px solid var(--border);border-radius:var(--r-s);padding:20px;transition:all var(--tr);opacity:0;animation:fu .5s forwards}
+.icard:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--sh)}
+.icard .lbl{font-size:12px;font-weight:500;color:var(--text-t);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.icard .val{font-size:16px;font-weight:600;color:var(--text);word-break:break-all}
+.icard .val.mono{font-family:var(--mono);font-size:14px;font-weight:400}
+
+/* MAP */
+.map-sec{margin-bottom:40px}
+.map-wrap{border-radius:var(--r);overflow:hidden;border:1px solid var(--border);box-shadow:var(--sh);height:360px;position:relative;opacity:0;animation:fu .6s .5s forwards}
+#map{width:100%;height:100%;z-index:1}
+.leaflet-control-attribution{font-size:10px!important}
+[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) saturate(.5) brightness(.8)}
+
+/* TOOLS */
+.tools-sec{margin-bottom:60px}
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-s);padding:4px;width:fit-content}
+.tab{padding:8px 18px;border-radius:var(--r-xs);border:none;background:0;color:var(--text-s);font-family:var(--font);font-size:14px;font-weight:500;cursor:pointer;transition:all var(--tr)}
+.tab:hover{color:var(--text)}
+.tab.on{background:var(--accent);color:#fff}
+.tpanel{display:none}.tpanel.on{display:block}
+
+/* FORMS */
+.lform{display:flex;gap:10px;margin-bottom:20px}
+.linput{flex:1;padding:12px 18px;border-radius:var(--r-s);border:1px solid var(--border);background:var(--card);font-family:var(--mono);font-size:15px;color:var(--text);outline:none;transition:all var(--tr)}
+.linput::placeholder{color:var(--text-t)}
+.linput:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-l)}
+.lbtn{padding:12px 28px;border-radius:var(--r-s);border:none;background:var(--accent);color:#fff;font-family:var(--font);font-size:15px;font-weight:600;cursor:pointer;transition:all var(--tr);white-space:nowrap}
+.lbtn:hover{background:var(--accent-h);transform:scale(1.02)}
+.lbtn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* CARDS */
+.fcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:28px}
+.fcard h3{font-size:18px;font-weight:600;margin-bottom:6px}
+.fcard p{color:var(--text-s);font-size:14px;margin-bottom:16px}
+
+/* LINK LIST */
+.link-list{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.link-item{display:flex;align-items:center;gap:16px;padding:16px 20px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-s);cursor:pointer;transition:all var(--tr)}
+.link-item:hover{border-color:var(--accent);box-shadow:var(--sh);transform:translateY(-1px)}
+.link-meta{flex:1;min-width:0}
+.link-meta .url{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.link-meta .code{font-family:var(--mono);font-size:12px;color:var(--accent);margin-top:2px}
+.link-meta .time{font-size:11px;color:var(--text-t);margin-top:2px}
+.link-clicks{text-align:right;flex-shrink:0}
+.link-clicks .num{font-size:22px;font-weight:700}
+.link-clicks .sub{font-size:11px;color:var(--text-t);text-transform:uppercase;letter-spacing:.5px}
+
+/* STATS PANEL */
+.stats-back{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--accent);cursor:pointer;margin-bottom:16px;font-weight:500;border:none;background:none;font-family:var(--font)}
+.stats-back:hover{text-decoration:underline}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:24px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-s);padding:16px;text-align:center}
+.stat-card .snum{font-size:28px;font-weight:700}
+.stat-card .slbl{font-size:11px;color:var(--text-t);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+
+/* CLICK LOG TABLE */
+.log-table{width:100%;border-collapse:collapse;font-size:13px}
+.log-table th{text-align:left;padding:10px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-t);border-bottom:1px solid var(--border);font-weight:600;white-space:nowrap}
+.log-table td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+.log-table tr:hover td{background:var(--accent-l)}
+.log-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-s);background:var(--card)}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+.pill-red{background:var(--red-l);color:var(--red)}
+.pill-green{background:var(--green-l);color:var(--green)}
+.pill-orange{background:var(--orange-l);color:var(--orange)}
+
+/* SKELETON */
+.skel{background:linear-gradient(90deg,var(--border) 25%,transparent 50%,var(--border) 75%);background-size:200% 100%;animation:shm 1.5s infinite;border-radius:8px}
+.skel-ip{width:320px;height:56px;margin:0 auto 8px;border-radius:12px}
+.skel-t{width:200px;height:20px;margin:0 auto}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:32px 0;text-align:center;color:var(--text-t);font-size:13px}
+
+@keyframes fu{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shm{to{background-position:-200% 0}}
+@keyframes blink{50%{opacity:0}}
+
+@media(max-width:640px){
+  .hero{padding:48px 0 32px}
+  .igrid{grid-template-columns:1fr 1fr}
+  .lform{flex-direction:column}
+  .tabs{width:100%;overflow-x:auto}
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .map-wrap{height:260px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+<div class="container">
+  <div class="logo" onclick="location.reload()">
+    <div class="logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+    IPVision
+  </div>
+  <div class="nav-right">
+    <button class="theme-btn" onclick="toggleTheme()" title="Toggle theme"><svg id="ti" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+    <button class="nav-pill" onclick="document.getElementById('tools').scrollIntoView({behavior:'smooth'})">Tools</button>
+  </div>
+</div>
+</nav>
+
+<section class="hero">
+<div class="container">
+  <div class="hero-label">Your Public IP Address</div>
+  <div class="hero-ip" id="hip"><div class="skel skel-ip"></div></div>
+  <div class="hero-loc" id="hloc"><div class="skel skel-t"></div></div>
+  <div class="hero-acts">
+    <button class="btn-outline" id="cpbtn" onclick="copyIP()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy IP</span></button>
+    <button class="btn-outline" onclick="init()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg><span>Refresh</span></button>
+  </div>
+</div>
+</section>
+
+<div class="container"><div class="badges" id="badges"></div></div>
+
+<div class="container">
+  <div class="stitle">Connection Details</div>
+  <div class="igrid" id="igrid">
+    <div class="icard" style="animation-delay:.1s"><div class="lbl">IP Version</div><div class="val" id="v-ver">—</div></div>
+    <div class="icard" style="animation-delay:.15s"><div class="lbl">ISP / Org</div><div class="val" id="v-isp">—</div></div>
+    <div class="icard" style="animation-delay:.2s"><div class="lbl">ASN</div><div class="val mono" id="v-asn">—</div></div>
+    <div class="icard" style="animation-delay:.25s"><div class="lbl">City</div><div class="val" id="v-city">—</div></div>
+    <div class="icard" style="animation-delay:.3s"><div class="lbl">Region</div><div class="val" id="v-reg">—</div></div>
+    <div class="icard" style="animation-delay:.35s"><div class="lbl">Country</div><div class="val" id="v-co">—</div></div>
+    <div class="icard" style="animation-delay:.4s"><div class="lbl">Postal Code</div><div class="val mono" id="v-zip">—</div></div>
+    <div class="icard" style="animation-delay:.45s"><div class="lbl">Coordinates</div><div class="val mono" id="v-ll">—</div></div>
+    <div class="icard" style="animation-delay:.5s"><div class="lbl">Timezone</div><div class="val" id="v-tz">—</div></div>
+    <div class="icard" style="animation-delay:.55s"><div class="lbl">UTC Offset</div><div class="val mono" id="v-utc">—</div></div>
+    <div class="icard" style="animation-delay:.6s"><div class="lbl">Currency</div><div class="val" id="v-cur">—</div></div>
+    <div class="icard" style="animation-delay:.65s"><div class="lbl">Languages</div><div class="val" id="v-lang">—</div></div>
+  </div>
+</div>
+
+<div class="container map-sec">
+  <div class="stitle">Location</div>
+  <div class="map-wrap"><div id="map"></div></div>
+</div>
+
+<div class="container tools-sec" id="tools">
+  <div class="stitle">Tools</div>
+  <div class="tabs">
+    <button class="tab on" onclick="stab('lookup',this)">IP Lookup</button>
+    <button class="tab" onclick="stab('tracker',this)">Link Tracker</button>
+    <button class="tab" onclick="stab('about',this)">About</button>
+  </div>
+
+  <!-- IP Lookup -->
+  <div class="tpanel on" id="p-lookup">
+    <div class="lform">
+      <input class="linput" id="li" type="text" placeholder="Enter an IP address (e.g. 8.8.8.8)" spellcheck="false">
+      <button class="lbtn" id="lb" onclick="lookupIP()">Look Up</button>
+    </div>
+    <div id="lr"></div>
+  </div>
+
+  <!-- Link Tracker -->
+  <div class="tpanel" id="p-tracker">
+    <div id="tracker-view">
+      <div class="fcard" style="margin-bottom:20px">
+        <h3>Create Tracking Link</h3>
+        <p>Enter any URL to generate a tracking link. When someone clicks it, their IP, location, browser, bot status, and VPN usage are logged before they're redirected to the original URL.</p>
+        <div class="lform" style="margin-bottom:0">
+          <input class="linput" id="url-input" type="text" placeholder="https://twitter.com/yourprofile" spellcheck="false">
+          <input class="linput" id="label-input" type="text" placeholder="Label (optional)" style="max-width:200px">
+          <button class="lbtn" id="create-btn" onclick="createLink()">Create</button>
+        </div>
+        <div id="created-result" style="margin-top:12px"></div>
+      </div>
+
+      <div class="stitle" style="margin-top:24px">Your Links</div>
+      <div id="links-list"><div style="text-align:center;padding:24px;color:var(--text-t)">Loading links...</div></div>
+    </div>
+
+    <div id="stats-view" style="display:none">
+      <button class="stats-back" onclick="hideStats()">← Back to Links</button>
+      <div id="stats-content"></div>
+    </div>
+  </div>
+
+  <!-- About -->
+  <div class="tpanel" id="p-about">
+    <div class="fcard">
+      <h3>About IPVision</h3>
+      <p>IPVision is a modern IP intelligence and link tracking tool.</p>
+      <p style="color:var(--text-s);margin-bottom:12px"><strong>IP Lookup</strong> — See detailed connection info for any IP address including geolocation, ISP, timezone, and VPN/proxy detection.</p>
+      <p style="color:var(--text-s);margin-bottom:12px"><strong>Link Tracker</strong> — Generate trackable links that log every click. See who clicked, from where, whether they're a bot, and if they're using a VPN — then redirect them to the original URL seamlessly.</p>
+      <p style="color:var(--text-s);margin-bottom:12px"><strong>Bot Detection</strong> — Analyzes user-agent strings, browser headers, and behavioral signals to classify traffic as human or automated.</p>
+      <p style="color:var(--text-s)"><strong>VPN Detection</strong> — Cross-references ISP/Org data against known VPN and datacenter provider databases.</p>
+    </div>
+  </div>
+</div>
+
+<footer><div class="container">IPVision &middot; IP data via ipapi.co &middot; Map &copy; OpenStreetMap &amp; CARTO</div></footer>
+
+<script>
+let currentIP='', mapInst=null;
+const API = window.location.origin;
+
+/* ── THEME ── */
+function toggleTheme(){
+  const d=document.documentElement, on=d.getAttribute('data-theme')==='dark';
+  d.setAttribute('data-theme',on?'':'dark');
+  document.getElementById('ti').innerHTML=on
+    ?'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+    :'<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+  if(mapInst)mapInst.invalidateSize();
+}
+
+/* ── TABS ── */
+function stab(id,btn){
+  document.querySelectorAll('.tpanel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('p-'+id).classList.add('on');
+  btn.classList.add('on');
+  if(id==='tracker')loadLinks();
+}
+
+/* ── COPY ── */
+function copyIP(){
+  if(!currentIP)return;
+  cpy(currentIP);
+  const b=document.getElementById('cpbtn');
+  b.classList.add('ok');b.querySelector('span').textContent='Copied!';
+  setTimeout(()=>{b.classList.remove('ok');b.querySelector('span').textContent='Copy IP'},2000);
+}
+function cpy(t){navigator.clipboard.writeText(t).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');document.body.removeChild(a)})}
+
+/* ── MAP ── */
+function initMap(lat,lon,label){
+  if(mapInst)mapInst.remove();
+  mapInst=L.map('map',{zoomControl:false,attributionControl:true}).setView([lat,lon],12);
+  L.control.zoom({position:'bottomright'}).addTo(mapInst);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'&copy; CARTO &copy; OSM'}).addTo(mapInst);
+  const icon=L.divIcon({className:'',html:'<div style="width:20px;height:20px;background:var(--accent,#0071e3);border:3px solid #fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.3)"></div>',iconSize:[20,20],iconAnchor:[10,10]});
+  L.marker([lat,lon],{icon}).addTo(mapInst).bindPopup('<strong>'+label+'</strong>').openPopup();
+}
+
+/* ── POPULATE ── */
+function fill(d){
+  currentIP=d.ip||'—';
+  const ver=d.version||(currentIP.includes(':')?'IPv6':'IPv4');
+  const isVPN=d.vpn?.isVPN||false;
+  document.getElementById('hip').textContent=currentIP;
+  const lp=[d.city,d.region,d.country].filter(Boolean);
+  document.getElementById('hloc').textContent=lp.join(', ')||'—';
+  document.getElementById('badges').innerHTML=`
+    <span class="badge bb"><span class="bdot"></span>${ver}</span>
+    ${isVPN?'<span class="badge bo"><span class="bdot"></span>VPN / Proxy Detected</span>':'<span class="badge bg"><span class="bdot"></span>Direct Connection</span>'}
+    <span class="badge bg"><span class="bdot"></span>Secure (HTTPS)</span>`;
+  document.getElementById('v-ver').textContent=ver;
+  document.getElementById('v-isp').textContent=d.isp||'—';
+  document.getElementById('v-asn').textContent=d.asn||'—';
+  document.getElementById('v-city').textContent=d.city||'—';
+  document.getElementById('v-reg').textContent=d.region||'—';
+  document.getElementById('v-co').textContent=(d.country||'—')+(d.country_code?' ('+d.country_code+')':'');
+  document.getElementById('v-zip').textContent=d.postal||'—';
+  document.getElementById('v-ll').textContent=(d.latitude&&d.longitude)?d.latitude+', '+d.longitude:'—';
+  document.getElementById('v-tz').textContent=d.timezone||'—';
+  document.getElementById('v-utc').textContent=d.utc_offset||'—';
+  document.getElementById('v-cur').textContent=d.currency_name?d.currency_name+' ('+d.currency+')':'—';
+  document.getElementById('v-lang').textContent=d.languages||'—';
+  if(d.latitude&&d.longitude)initMap(d.latitude,d.longitude,currentIP+'<br>'+lp.join(', '));
+}
+
+/* ── IP LOOKUP ── */
+async function lookupIP(){
+  const inp=document.getElementById('li'),btn=document.getElementById('lb'),res=document.getElementById('lr');
+  const ip=inp.value.trim();if(!ip){inp.focus();return}
+  btn.disabled=true;btn.textContent='Looking up…';
+  res.innerHTML='<div style="text-align:center;padding:32px;color:var(--text-s)">Fetching data…</div>';
+  try{
+    const r=await fetch(API+'/api/ip?ip='+encodeURIComponent(ip));
+    const d=await r.json();
+    btn.disabled=false;btn.textContent='Look Up';
+    if(d.error){res.innerHTML='<div style="text-align:center;padding:32px;color:var(--red)">'+d.error+'</div>';return}
+    const isVPN=d.vpn?.isVPN||false;
+    res.innerHTML=`<div class="igrid">${[
+      ['IP',d.ip],['Version',d.version],['ISP',d.isp],['ASN',d.asn],
+      ['City',d.city],['Region',d.region],['Country',d.country],
+      ['Coordinates',(d.latitude&&d.longitude)?d.latitude+', '+d.longitude:'—'],
+      ['Timezone',d.timezone],['Postal',d.postal],
+      ['VPN/Proxy',isVPN?'⚠️ Likely ('+d.vpn.type+')':'✅ Not detected']
+    ].map(([l,v])=>'<div class="icard" style="animation:fu .4s forwards;opacity:0"><div class="lbl">'+l+'</div><div class="val" style="font-size:14px">'+(v||'—')+'</div></div>').join('')}</div>`;
+    if(d.latitude&&d.longitude){initMap(d.latitude,d.longitude,d.ip+'<br>'+[d.city,d.region,d.country].filter(Boolean).join(', '));document.querySelector('.map-sec').scrollIntoView({behavior:'smooth',block:'nearest'})}
+  }catch(e){btn.disabled=false;btn.textContent='Look Up';res.innerHTML='<div style="text-align:center;padding:32px;color:var(--red)">Request failed. Try again.</div>'}
+}
+document.getElementById('li').addEventListener('keydown',e=>{if(e.key==='Enter')lookupIP()});
+
+/* ── CREATE LINK ── */
+async function createLink(){
+  const urlInp=document.getElementById('url-input'),labelInp=document.getElementById('label-input'),btn=document.getElementById('create-btn'),result=document.getElementById('created-result');
+  const url=urlInp.value.trim();if(!url){urlInp.focus();return}
+  btn.disabled=true;btn.textContent='Creating…';
+  try{
+    const r=await fetch(API+'/api/links',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,label:labelInp.value.trim()||null})});
+    const d=await r.json();
+    btn.disabled=false;btn.textContent='Create';
+    if(d.error){result.innerHTML='<div style="color:var(--red)">'+d.error+'</div>';return}
+    result.innerHTML=`
+      <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg);border-radius:var(--r-xs);border:1px solid var(--border)">
+        <code style="flex:1;font-family:var(--mono);font-size:13px;color:var(--accent);word-break:break-all">${d.tracking_url}</code>
+        <button onclick="cpy('${d.tracking_url}')" style="padding:6px 14px;border-radius:6px;border:none;background:var(--accent);color:#fff;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);white-space:nowrap">Copy</button>
+      </div>
+      <div style="font-size:12px;color:var(--text-t);margin-top:6px">Redirects to: ${d.original_url}</div>`;
+    urlInp.value='';labelInp.value='';
+    loadLinks();
+  }catch(e){btn.disabled=false;btn.textContent='Create';result.innerHTML='<div style="color:var(--red)">Failed to create link.</div>'}
+}
+document.getElementById('url-input').addEventListener('keydown',e=>{if(e.key==='Enter')createLink()});
+
+/* ── LOAD LINKS ── */
+async function loadLinks(){
+  const el=document.getElementById('links-list');
+  try{
+    const r=await fetch(API+'/api/links');
+    const links=await r.json();
+    if(!links.length){el.innerHTML='<div style="text-align:center;padding:32px;color:var(--text-t)">No links yet. Create one above.</div>';return}
+    el.innerHTML='<div class="link-list">'+links.map(l=>`
+      <div class="link-item" onclick="showStats('${l.id}')">
+        <div class="link-meta">
+          <div class="url">${l.original_url}</div>
+          <div class="code">/t/${l.code}</div>
+          <div class="time">${l.label?l.label+' · ':''}${new Date(l.created_at).toLocaleDateString()}</div>
+        </div>
+        <div class="link-clicks">
+          <div class="num">${l.click_count||0}</div>
+          <div class="sub">clicks</div>
+        </div>
+      </div>`).join('')+'</div>';
+  }catch(e){el.innerHTML='<div style="text-align:center;padding:32px;color:var(--red)">Failed to load links.</div>'}
+}
+
+/* ── SHOW STATS ── */
+async function showStats(id){
+  document.getElementById('tracker-view').style.display='none';
+  document.getElementById('stats-view').style.display='block';
+  const el=document.getElementById('stats-content');
+  el.innerHTML='<div style="text-align:center;padding:48px;color:var(--text-t)">Loading analytics…</div>';
+  try{
+    const r=await fetch(API+'/api/link-stats/'+id);
+    const d=await r.json();
+    const s=d.summary;
+    el.innerHTML=`
+      <div class="fcard" style="margin-bottom:20px">
+        <h3 style="word-break:break-all">${d.link.original_url}</h3>
+        <p>Tracking link: <code style="font-family:var(--mono);color:var(--accent);font-size:13px;cursor:pointer" onclick="cpy('${d.link.tracking_url}')">${d.link.tracking_url}</code> <span style="font-size:11px;color:var(--text-t)">(click to copy)</span></p>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card"><div class="snum">${s.total_clicks}</div><div class="slbl">Total Clicks</div></div>
+        <div class="stat-card"><div class="snum">${s.unique_visitors}</div><div class="slbl">Unique IPs</div></div>
+        <div class="stat-card"><div class="snum" style="color:var(--green)">${s.human_clicks}</div><div class="slbl">Human</div></div>
+        <div class="stat-card"><div class="snum" style="color:var(--red)">${s.bot_clicks}</div><div class="slbl">Bot (${s.bot_percentage}%)</div></div>
+        <div class="stat-card"><div class="snum" style="color:var(--orange)">${s.vpn_clicks}</div><div class="slbl">VPN (${s.vpn_percentage}%)</div></div>
+      </div>
+
+      ${d.top_countries.length?`<div class="stitle" style="margin-top:24px">Top Countries</div>
+      <div class="igrid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+        ${d.top_countries.map(c=>'<div class="icard" style="animation:none;opacity:1"><div class="lbl">'+c.country+'</div><div class="val">'+c.count+' clicks</div></div>').join('')}
+      </div>`:''}
+
+      <div class="stitle" style="margin-top:24px">Click Log</div>
+      ${d.recent_clicks.length?`<div class="log-wrap"><table class="log-table">
+        <thead><tr><th>Time</th><th>IP</th><th>Location</th><th>ISP</th><th>Bot</th><th>VPN</th><th>User Agent</th></tr></thead>
+        <tbody>${d.recent_clicks.map(c=>`<tr>
+          <td style="white-space:nowrap">${new Date(c.created_at).toLocaleString()}</td>
+          <td style="font-family:var(--mono);font-size:12px">${c.ip||'—'}</td>
+          <td>${[c.city,c.country].filter(Boolean).join(', ')||'—'}</td>
+          <td style="font-size:12px">${c.isp||'—'}</td>
+          <td>${c.is_bot?'<span class="pill pill-red">Bot '+Math.round(c.bot_score*100)+'%</span>':'<span class="pill pill-green">Human</span>'}</td>
+          <td>${c.is_vpn?'<span class="pill pill-orange">VPN</span>':'<span class="pill pill-green">Direct</span>'}</td>
+          <td style="font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${(c.user_agent||'').replace(/"/g,'&quot;')}">${c.user_agent||'—'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>`:'<div style="text-align:center;padding:32px;color:var(--text-t)">No clicks yet.</div>'}`;
+  }catch(e){el.innerHTML='<div style="text-align:center;padding:32px;color:var(--red)">Failed to load stats.</div>'}
+}
+function hideStats(){
+  document.getElementById('stats-view').style.display='none';
+  document.getElementById('tracker-view').style.display='block';
+}
+
+/* ── INIT ── */
+async function init(){
+  try{
+    const r=await fetch(API+'/api/ip');
+    const d=await r.json();
+    if(d.ip)fill(d);
+    else throw new Error();
+  }catch{
+    // Fallback to ipapi.co directly
+    try{
+      const r=await fetch('https://ipapi.co/json/');
+      const d=await r.json();
+      if(d.ip){
+        d.vpn={isVPN:false};
+        fill(d);
+      }else throw new Error();
+    }catch{
+      document.getElementById('hip').innerHTML='<span style="color:var(--red);font-size:20px;font-family:var(--font)">Unable to detect IP</span>';
+      document.getElementById('hloc').textContent='Check your connection and refresh';
+    }
+  }
+  if(window.matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.setAttribute('data-theme','dark');
+}
+init();
+</script>
+</body>
+</html>
